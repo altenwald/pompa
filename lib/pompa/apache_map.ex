@@ -1,4 +1,4 @@
-defmodule Soap.ApacheMap do
+defmodule Pompa.ApacheMap do
   @moduledoc """
   Wraps a value that must be serialized as an Apache Axis `Map`
   (`http://xml.apache.org/xml-soap` by default) -- the de-facto
@@ -34,10 +34,10 @@ defmodule Soap.ApacheMap do
         }
 end
 
-defimpl Soap.Argument, for: Soap.ApacheMap do
+defimpl Pompa.Argument, for: Pompa.ApacheMap do
   alias Proximal.Xmlel
 
-  def to_xmlel(%Soap.ApacheMap{value: map, namespace_prefix: prefix}, name) do
+  def to_xmlel(%Pompa.ApacheMap{value: map, namespace_prefix: prefix}, name) do
     items =
       Enum.map(map, fn {key, value} ->
         Xmlel.new("item", %{}, [
@@ -49,7 +49,7 @@ defimpl Soap.Argument, for: Soap.ApacheMap do
     Xmlel.new(name, %{"xsi:type" => "#{prefix}:Map"}, items)
   end
 
-  def namespaces(%Soap.ApacheMap{namespace_prefix: prefix, namespace_uri: uri}) do
+  def namespaces(%Pompa.ApacheMap{namespace_prefix: prefix, namespace_uri: uri}) do
     %{prefix => uri}
   end
 end

@@ -4,20 +4,20 @@ defmodule SoapTest do
 
   describe "encoding" do
     test "simple new" do
-      assert %Soap{method: "domainInfo"} == Soap.new("domainInfo")
+      assert %Pompa{method: "domainInfo"} == Pompa.new("domainInfo")
     end
 
     test "change encoding style" do
-      old_soap = Soap.new("domainInfo")
-      new_soap = Soap.set_encoding_style(old_soap, "urn:new-encoding")
-      assert %Soap{encoding_style: "urn:new-encoding"} = new_soap
+      old_soap = Pompa.new("domainInfo")
+      new_soap = Pompa.set_encoding_style(old_soap, "urn:new-encoding")
+      assert %Pompa{encoding_style: "urn:new-encoding"} = new_soap
       assert new_soap.encoding_style != old_soap.encoding_style
     end
 
     test "put a new namespace" do
       soap =
-        Soap.new("getInfo")
-        |> Soap.put_namespace("custom", "urn:custom")
+        Pompa.new("getInfo")
+        |> Pompa.put_namespace("custom", "urn:custom")
 
       assert ~x|<soap-env:Envelope xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/"
                                    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
@@ -32,7 +32,7 @@ defmodule SoapTest do
     end
 
     test "new with named parameters" do
-      soap = Soap.new("domainInfo", [{"id", 1234}, {"price", 0.0}, {"domain", "altenwald.com"}], "urn:DRS")
+      soap = Pompa.new("domainInfo", [{"id", 1234}, {"price", 0.0}, {"domain", "altenwald.com"}], "urn:DRS")
 
       assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -51,7 +51,7 @@ defmodule SoapTest do
     end
 
     test "new with unnamed parameters" do
-      soap = Soap.new("domainInfo", ["1234abc", "altenwald.com"], "urn:DRS")
+      soap = Pompa.new("domainInfo", ["1234abc", "altenwald.com"], "urn:DRS")
 
       assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -70,7 +70,7 @@ defmodule SoapTest do
 
     test "new with named and nested parameters" do
       soap =
-        Soap.new(
+        Pompa.new(
           "contactInfo",
           ["1234abc", {"contact", [{"firstName", "Manuel"}, {"lastName", "Rubio"}]}],
           "urn:DRS"
@@ -96,9 +96,9 @@ defmodule SoapTest do
 
     test "new with an Apache Axis Map (ns2:Map) argument" do
       soap =
-        Soap.new(
+        Pompa.new(
           "contactCreate",
-          ["1234abc", {"additional", %Soap.ApacheMap{value: %{"ES_NIF" => "B85819159", "ES_TIPO" => "1"}}}],
+          ["1234abc", {"additional", %Pompa.ApacheMap{value: %{"ES_NIF" => "B85819159", "ES_TIPO" => "1"}}}],
           "urn:DRS"
         )
 
@@ -127,8 +127,8 @@ defmodule SoapTest do
                   </soap-env:Envelope>| == Proximal.to_xmlel(soap)
     end
 
-    test "an empty Soap.ApacheMap still gets the ns2:Map type" do
-      soap = Soap.new("contactCreate", [{"additional", %Soap.ApacheMap{value: %{}}}], "urn:DRS")
+    test "an empty Pompa.ApacheMap still gets the ns2:Map type" do
+      soap = Pompa.new("contactCreate", [{"additional", %Pompa.ApacheMap{value: %{}}}], "urn:DRS")
 
       assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                    xmlns:ns2="http://xml.apache.org/xml-soap"
@@ -145,13 +145,13 @@ defmodule SoapTest do
                   </soap-env:Envelope>| == Proximal.to_xmlel(soap)
     end
 
-    test "Soap.ApacheMap's namespace prefix and URI are overridable" do
+    test "Pompa.ApacheMap's namespace prefix and URI are overridable" do
       soap =
-        Soap.new(
+        Pompa.new(
           "contactCreate",
           [
             {"additional",
-             %Soap.ApacheMap{
+             %Pompa.ApacheMap{
                value: %{"A" => "1"},
                namespace_prefix: "other",
                namespace_uri: "urn:other-map"
@@ -181,7 +181,7 @@ defmodule SoapTest do
     end
 
     test "a Decimal value still uses its own dedicated encoding, not the Any fallback" do
-      soap = Soap.new("domainInfo", [{"price", Decimal.new("12.50")}], "urn:DRS")
+      soap = Pompa.new("domainInfo", [{"price", Decimal.new("12.50")}], "urn:DRS")
 
       assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -199,7 +199,7 @@ defmodule SoapTest do
 
     test "new with named and list of nested parameters" do
       soap =
-        Soap.new(
+        Pompa.new(
           "contactList",
           ["1234abc", {"contacts", [[{"firstName", "Manuel"}, {"lastName", "Rubio"}]]}],
           "urn:DRS"

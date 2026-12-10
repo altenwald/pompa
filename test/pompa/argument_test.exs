@@ -1,16 +1,16 @@
-defmodule Soap.ArgumentTest do
+defmodule Pompa.ArgumentTest do
   use ExUnit.Case
   import Proximal.Xmlel, only: [sigil_x: 2]
 
   # A third-party-ish struct, defined here (not in lib/), implementing
-  # Soap.Argument entirely from the outside -- this is the point of the
-  # protocol: a consumer can teach `Soap` how to encode its own special
+  # Pompa.Argument entirely from the outside -- this is the point of the
+  # protocol: a consumer can teach `Pompa` how to encode its own special
   # types without ever touching this library's source.
   defmodule Vector do
     defstruct items: []
   end
 
-  defimpl Soap.Argument, for: Vector do
+  defimpl Pompa.Argument, for: Vector do
     alias Proximal.Xmlel
 
     def to_xmlel(%Vector{items: items}, name) do
@@ -23,13 +23,13 @@ defmodule Soap.ArgumentTest do
     end
 
     # Declaring a namespace here too, not just in ApacheMap's implementation,
-    # proves Soap collects it from *any* Soap.Argument impl generically --
+    # proves Pompa collects it from *any* Pompa.Argument impl generically --
     # not something hardcoded for the Apache Map case.
     def namespaces(_value), do: %{"vec" => "urn:test-vector"}
   end
 
-  test "a struct implementing Soap.Argument encodes itself and declares its own namespace" do
-    soap = Soap.new("op", [{"list", %Vector{items: ["a", "b"]}}], "urn:DRS")
+  test "a struct implementing Pompa.Argument encodes itself and declares its own namespace" do
+    soap = Pompa.new("op", [{"list", %Vector{items: ["a", "b"]}}], "urn:DRS")
 
     assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                  xmlns:vec="urn:test-vector"
@@ -57,8 +57,8 @@ defmodule Soap.ArgumentTest do
     def to_string(%Plain{x: x}), do: "plain-#{x}"
   end
 
-  test "a struct with no Soap.Argument implementation falls back to xsd:string" do
-    soap = Soap.new("op", [{"thing", %Plain{x: 1}}], "urn:DRS")
+  test "a struct with no Pompa.Argument implementation falls back to xsd:string" do
+    soap = Pompa.new("op", [{"thing", %Plain{x: 1}}], "urn:DRS")
 
     assert ~x|<soap-env:Envelope xmlns:m="urn:DRS"
                                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

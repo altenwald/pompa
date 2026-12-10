@@ -1,4 +1,4 @@
-defmodule Soap.Decode do
+defmodule Pompa.Decode do
   @moduledoc """
   Decode a SOAP response from a server. It's performing the conversion of the
   response and applying types.
@@ -10,7 +10,7 @@ defmodule Soap.Decode do
   Decode the response for a SOAP call. It's returning the data in a
   map form.
   """
-  @spec decode(envelope :: String.t()) :: map()
+  @spec decode(envelope :: String.t()) :: map() | [term()]
   def decode(envelope) when is_binary(envelope) do
     Logger.debug("envelope: #{envelope}")
     [%Xmlel{children: [response]}] = Proximal.to_xmlel(envelope)["Body"]

@@ -1,4 +1,4 @@
-defmodule Soap.DecodeTest do
+defmodule Pompa.DecodeTest do
   use ExUnit.Case
 
   test "decode simple response" do
@@ -15,7 +15,7 @@ defmodule Soap.DecodeTest do
                     </SOAP-ENV:Body>
                   </SOAP-ENV:Envelope>|
 
-    assert Soap.Decode.decode(envelope) == %{"IDSession" => "1234abc"}
+    assert Pompa.Decode.decode(envelope) == %{"IDSession" => "1234abc"}
   end
 
   test "decode error" do
@@ -29,7 +29,7 @@ defmodule Soap.DecodeTest do
         </SOAP-ENV:Envelope>|
 
     assert %{"faultcode" => "E13", "faultstring" => "E13 : Province : Invalid value"} ==
-             Soap.Decode.decode(envelope)
+             Pompa.Decode.decode(envelope)
   end
 
   test "decode complex response" do
@@ -69,7 +69,7 @@ defmodule Soap.DecodeTest do
                "isOwner" => 0,
                "lastName" => "Rubio"
              }
-           } == Soap.Decode.decode(envelope)
+           } == Pompa.Decode.decode(envelope)
   end
 
   test "decode custom complex response" do
@@ -100,7 +100,7 @@ defmodule Soap.DecodeTest do
                  "reason" => ""
                }
              ]
-           } == Soap.Decode.decode(envelope)
+           } == Pompa.Decode.decode(envelope)
   end
 
   test "decode array of strings" do
@@ -193,7 +193,7 @@ defmodule Soap.DecodeTest do
                "PeriodRenew" => "1-10",
                "tld" => "com"
              }
-           } == Soap.Decode.decode(envelope)
+           } == Pompa.Decode.decode(envelope)
   end
 
   test "decode item list response" do
@@ -223,7 +223,7 @@ defmodule Soap.DecodeTest do
                "allowedIds" => ~w[ XX123 YY123 ZZ123 ],
                "bannedIds" => %{}
              }
-           } == Soap.Decode.decode(envelope)
+           } == Pompa.Decode.decode(envelope)
   end
 
   test "decode item list request" do
@@ -243,6 +243,6 @@ defmodule Soap.DecodeTest do
                     </soap-env:Body>
                   </soap-env:Envelope>|
 
-    assert ["NETIMUSER", "NETIMPASS", "EN"] == Soap.Decode.decode(envelope)
+    assert ["NETIMUSER", "NETIMPASS", "EN"] == Pompa.Decode.decode(envelope)
   end
 end

@@ -1,4 +1,4 @@
-defmodule Soap do
+defmodule Pompa do
   @moduledoc """
   SOAP data structure letting us to create a function for performing a call.
   See `new/1`, `new/2`, and `new/3` for further details.
@@ -54,7 +54,7 @@ defmodule Soap do
   Change the encoding style. Note that at the moment we cannot use a different
   encoding style than `http://schemas.xmlsoap.org/soap/encoding/`.
   """
-  def set_encoding_style(soap, encoding_style) when is_binary(encoding_style) do
+  def set_encoding_style(%__MODULE__{} = soap, encoding_style) when is_binary(encoding_style) do
     %__MODULE__{soap | encoding_style: encoding_style}
   end
 
@@ -62,7 +62,7 @@ defmodule Soap do
   Set the SOAPAction header. Note that this is an optional data and it's not
   compulsory to be filled.
   """
-  def set_soap_action(soap, soap_action) when is_binary(soap_action) do
+  def set_soap_action(%__MODULE__{} = soap, soap_action) when is_binary(soap_action) do
     %__MODULE__{soap | soap_action: soap_action}
   end
 
@@ -70,14 +70,14 @@ defmodule Soap do
   It's adding a new namespace given the name and the URI to be added to the
   namespaces map.
   """
-  def put_namespace(soap, name, uri) do
+  def put_namespace(%__MODULE__{} = soap, name, uri) do
     %__MODULE__{soap | namespaces: Map.put(soap.namespaces, name, uri)}
   end
 
   defimpl Proximal, for: __MODULE__ do
     alias Proximal.Xmlel
 
-    def to_xmlel(%Soap{} = soap) do
+    def to_xmlel(%Pompa{} = soap) do
       default_ns = %{
         "soap-env" => "http://schemas.xmlsoap.org/soap/envelope/",
         "soap-enc" => "http://schemas.xmlsoap.org/soap/encoding/",
@@ -85,7 +85,7 @@ defmodule Soap do
         "xsd" => "http://www.w3.org/2001/XMLSchema"
       }
 
-      # Collect any extra xmlns a Soap.Argument implementation needs.
+      # Collect any extra xmlns a Pompa.Argument implementation needs.
       argument_ns = collect_namespaces(soap.arguments)
       namespaces = default_ns |> Map.merge(argument_ns) |> Map.merge(soap.namespaces)
       arguments = arguments_to_xmlel(soap.arguments)
@@ -118,7 +118,7 @@ defmodule Soap do
 
     defp argument_namespaces({_name, value}), do: argument_namespaces(value)
     defp argument_namespaces(value) when is_list(value), do: collect_namespaces(value)
-    defp argument_namespaces(value) when is_struct(value), do: Soap.Argument.namespaces(value)
+    defp argument_namespaces(value) when is_struct(value), do: Pompa.Argument.namespaces(value)
     defp argument_namespaces(_value), do: %{}
 
     defp arguments_to_xmlel([]), do: []
@@ -139,9 +139,9 @@ defmodule Soap do
       [Xmlel.new(name, %{"xsi:type" => "xsd:decimal"}, [to_string(value)]) | arguments_to_xmlel(rest)]
     end
 
-    # Any other struct is encoded through the Soap.Argument protocol.
+    # Any other struct is encoded through the Pompa.Argument protocol.
     defp arguments_to_xmlel([{name, value} | rest]) when is_struct(value) do
-      [Soap.Argument.to_xmlel(value, name) | arguments_to_xmlel(rest)]
+      [Pompa.Argument.to_xmlel(value, name) | arguments_to_xmlel(rest)]
     end
 
     defp arguments_to_xmlel([{name, value} | rest]) do

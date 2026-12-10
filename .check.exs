@@ -1,0 +1,5 @@
+[
+  tools: [
+    {:prisma, "mix prisma"}
+  ]
+]
