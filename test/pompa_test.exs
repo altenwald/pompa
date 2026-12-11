@@ -224,5 +224,40 @@ defmodule SoapTest do
                     </soap-env:Body>
                   </soap-env:Envelope>| == Proximal.to_xmlel(soap)
     end
+
+    test "put_header with Xmlel and tuple headers" do
+      soap =
+        Pompa.new("sessionInfo", [], "urn:DRS")
+        |> Pompa.put_namespace("auth", "urn:auth")
+        |> Pompa.put_header(~x|<auth:Token soap-env:mustUnderstand="1">secret</auth:Token>|)
+        |> Pompa.put_header({"SessionID", "1234abc"})
+
+      assert ~x|<soap-env:Envelope xmlns:auth="urn:auth"
+                                   xmlns:m="urn:DRS"
+                                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                   xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                                   xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/"
+                                   xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"
+                                   soap-env:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <soap-env:Header>
+                      <auth:Token soap-env:mustUnderstand="1">secret</auth:Token>
+                      <SessionID xsi:type="xsd:string">1234abc</SessionID>
+                    </soap-env:Header>
+                    <soap-env:Body>
+                      <m:sessionInfo/>
+                    </soap-env:Body>
+                  </soap-env:Envelope>| == Proximal.to_xmlel(soap)
+    end
+
+    test "put_header collects namespaces from Pompa.Argument structs" do
+      soap =
+        Pompa.new("sessionInfo", [], "urn:DRS")
+        |> Pompa.put_header({"extra", %Pompa.ApacheMap{value: %{"k" => "v"}}})
+
+      xmlel = Proximal.to_xmlel(soap)
+      assert xmlel.namespaces["ns2"] == "http://xml.apache.org/xml-soap"
+      [header_el] = xmlel["Header"]
+      assert [%Proximal.Xmlel{name: "extra"}] = header_el["extra"]
+    end
   end
 end

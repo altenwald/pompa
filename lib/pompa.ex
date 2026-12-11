@@ -14,6 +14,8 @@ defmodule Pompa do
   - `method_namespace` is the namespace for the current call.
   - `method` is the method name.
   - `soap_action` is the SOAPAction header.
+  - `headers` is the list of SOAP header elements to include inside
+    `<soap-env:Header>`.
   - `arguments` is the list of arguments to be encoded to be sent
     as part of the SOAP call.
   """
@@ -23,6 +25,7 @@ defmodule Pompa do
           method_namespace: namespace_name() | nil,
           method: method_name() | nil,
           soap_action: soap_action() | nil,
+          headers: [header()],
           arguments: [argument()]
         }
 
@@ -31,6 +34,7 @@ defmodule Pompa do
   @type method_name() :: String.t()
   @type soap_action() :: String.t()
   @type argument_name() :: String.t()
+  @type header() :: struct() | {argument_name(), argument() | [argument()] | struct()}
   @type argument() ::
           String.t() | number() | boolean() | {argument_name(), argument() | [argument()]}
 
@@ -39,6 +43,7 @@ defmodule Pompa do
             method_namespace: nil,
             method: nil,
             soap_action: nil,
+            headers: [],
             arguments: []
 
   @doc """
@@ -54,6 +59,7 @@ defmodule Pompa do
   Change the encoding style. Note that at the moment we cannot use a different
   encoding style than `http://schemas.xmlsoap.org/soap/encoding/`.
   """
+  @spec set_encoding_style(t(), namespace_uri()) :: t()
   def set_encoding_style(%__MODULE__{} = soap, encoding_style) when is_binary(encoding_style) do
     %__MODULE__{soap | encoding_style: encoding_style}
   end
@@ -62,6 +68,7 @@ defmodule Pompa do
   Set the SOAPAction header. Note that this is an optional data and it's not
   compulsory to be filled.
   """
+  @spec set_soap_action(t(), soap_action()) :: t()
   def set_soap_action(%__MODULE__{} = soap, soap_action) when is_binary(soap_action) do
     %__MODULE__{soap | soap_action: soap_action}
   end
@@ -70,8 +77,22 @@ defmodule Pompa do
   It's adding a new namespace given the name and the URI to be added to the
   namespaces map.
   """
+  @spec put_namespace(t(), namespace_name(), namespace_uri()) :: t()
   def put_namespace(%__MODULE__{} = soap, name, uri) do
     %__MODULE__{soap | namespaces: Map.put(soap.namespaces, name, uri)}
+  end
+
+  @doc """
+  Adds a SOAP header element (`%Proximal.Xmlel{}` or `{name, value}` tuple,
+  including structs implementing `Pompa.Argument`) to `<soap-env:Header>`.
+  """
+  @spec put_header(t(), header()) :: t()
+  def put_header(%__MODULE__{} = soap, %Proximal.Xmlel{} = header) do
+    %__MODULE__{soap | headers: soap.headers ++ [header]}
+  end
+
+  def put_header(%__MODULE__{} = soap, {name, _value} = header) when is_binary(name) do
+    %__MODULE__{soap | headers: soap.headers ++ [header]}
   end
 
   defimpl Proximal, for: __MODULE__ do
@@ -86,7 +107,7 @@ defmodule Pompa do
       }
 
       # Collect any extra xmlns a Pompa.Argument implementation needs.
-      argument_ns = collect_namespaces(soap.arguments)
+      argument_ns = collect_namespaces(soap.headers ++ soap.arguments)
       namespaces = default_ns |> Map.merge(argument_ns) |> Map.merge(soap.namespaces)
       arguments = arguments_to_xmlel(soap.arguments)
 
@@ -95,19 +116,32 @@ defmodule Pompa do
         |> Map.new(fn {ns, uri} -> {"xmlns:#{ns}", uri} end)
         |> Map.put("soap-env:encodingStyle", soap.encoding_style)
 
-      if ns = soap.method_namespace do
-        Xmlel.new("soap-env:Envelope", Map.put(attrs, "xmlns:m", ns), [
-          Xmlel.new("soap-env:Body", %{}, [
-            Xmlel.new("m:#{soap.method}", %{}, arguments)
-          ])
-        ])
-      else
-        Xmlel.new("soap-env:Envelope", attrs, [
-          Xmlel.new("soap-env:Body", %{}, [
-            Xmlel.new(soap.method, %{}, arguments)
-          ])
-        ])
-      end
+      {attrs, method_el} =
+        if ns = soap.method_namespace do
+          {Map.put(attrs, "xmlns:m", ns), Xmlel.new("m:#{soap.method}", %{}, arguments)}
+        else
+          {attrs, Xmlel.new(soap.method, %{}, arguments)}
+        end
+
+      body_el = Xmlel.new("soap-env:Body", %{}, [method_el])
+
+      envelope_children =
+        case soap.headers do
+          [] -> [body_el]
+          headers -> [Xmlel.new("soap-env:Header", %{}, headers_to_xmlel(headers)), body_el]
+        end
+
+      Xmlel.new("soap-env:Envelope", attrs, envelope_children)
+    end
+
+    defp headers_to_xmlel([]), do: []
+
+    defp headers_to_xmlel([%Xmlel{} = header | rest]) do
+      [header | headers_to_xmlel(rest)]
+    end
+
+    defp headers_to_xmlel([header | rest]) do
+      arguments_to_xmlel([header]) ++ headers_to_xmlel(rest)
     end
 
     defp collect_namespaces(arguments) do
